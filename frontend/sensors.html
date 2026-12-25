@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sensor Details | Group-9 Water Quality Surveillance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="dark-theme">
+  <!-- Background Dynamic Water Layer -->
+  <div class="water-bg-overlay"></div>
+  <div class="water-canvas-container">
+    <canvas id="waterWaveCanvas"></canvas>
+  </div>
+
+  <div id="app">
+    <!-- Main Header rendered by shared.js -->
+    <header id="mainHeader" class="app-header"></header>
+
+    <!-- SCREEN 3: SENSOR DETAILS -->
+    <main class="content-area">
+      <section id="screen-sensors" class="screen-section active">
+        <div class="sensors-wrapper">
+
+          <div class="section-title-row">
+            <div>
+              <h2 class="section-title">Sensor Analytics & Historical Trends</h2>
+              <p class="section-desc">Real-time telemetric time-series curves and downloadable log records for Group-9 Floating Buoy.</p>
+            </div>
+            <div class="timeframe-selector">
+              <span class="tf-label">Range:</span>
+              <button class="tf-btn active" data-range="1h">1 Hour</button>
+              <button class="tf-btn" data-range="24h">24 Hours</button>
+              <button class="tf-btn" data-range="7d">7 Days</button>
+              <button class="primary-btn btn-sm ml-3" id="exportCsvBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export CSV Log
+              </button>
+            </div>
+          </div>
+
+          <!-- Charts Grid (pH, Turbidity, Temperature) -->
+          <div class="charts-grid">
+
+            <!-- Chart 1: pH Graph -->
+            <div class="chart-card glass-card">
+              <div class="chart-header">
+                <div class="chart-title-wrap">
+                  <span class="chart-color-indicator ph-dot"></span>
+                  <h3>pH Value Graph</h3>
+                </div>
+                <div class="chart-current-val">Current: <strong id="chartCurrentPh">7.42 pH</strong></div>
+              </div>
+              <div class="chart-canvas-wrap">
+                <canvas id="phChartCanvas"></canvas>
+              </div>
+              <div class="chart-footer-info">
+                <span>Optimal Safety Threshold: 6.50 pH — 8.50 pH</span>
+              </div>
+            </div>
+
+            <!-- Chart 2: Turbidity Graph -->
+            <div class="chart-card glass-card">
+              <div class="chart-header">
+                <div class="chart-title-wrap">
+                  <span class="chart-color-indicator turb-dot"></span>
+                  <h3>Turbidity Graph (NTU)</h3>
+                </div>
+                <div class="chart-current-val">Current: <strong id="chartCurrentTurb">4.18 NTU</strong></div>
+              </div>
+              <div class="chart-canvas-wrap">
+                <canvas id="turbidityChartCanvas"></canvas>
+              </div>
+              <div class="chart-footer-info">
+                <span>Turbidity Threshold Warning Level: &gt; 10.00 NTU</span>
+              </div>
+            </div>
+
+            <!-- Chart 3: Temperature Graph -->
+            <div class="chart-card glass-card">
+              <div class="chart-header">
+                <div class="chart-title-wrap">
+                  <span class="chart-color-indicator temp-dot"></span>
+                  <h3>Temperature Graph (°C)</h3>
+                </div>
+                <div class="chart-current-val">Current: <strong id="chartCurrentTemp">24.60 °C</strong></div>
+              </div>
+              <div class="chart-canvas-wrap">
+                <canvas id="tempChartCanvas"></canvas>
+              </div>
+              <div class="chart-footer-info">
+                <span>High Temperature Threshold Warning: &gt; 30.00 °C</span>
+              </div>
+            </div>
+
+          </div><!-- /charts-grid -->
+
+          <!-- Historical Readings Table -->
+          <div class="table-card glass-card mt-6">
+            <div class="table-header">
+              <h3>Historical Telemetry Readings</h3>
+              <div class="table-search">
+                <input type="text" id="tableSearchInput" placeholder="Filter by status or value...">
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>pH Value</th>
+                    <th>Turbidity (NTU)</th>
+                    <th>Temperature (°C)</th>
+                    <th>Floating Status</th>
+                    <th>SIM Network</th>
+                    <th>System Alert</th>
+                  </tr>
+                </thead>
+                <tbody id="readingsTableBody">
+                  <!-- Injected via JavaScript -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </main>
+
+    <footer id="mainFooter" class="app-footer">
+      <div>Group-9 Water Quality Surveillance &bull; Automated Floating Sensor Telemetry Network</div>
+      <div>System Version v2.4.0 (2026 Build)</div>
+    </footer>
+  </div>
+
+  <script type="module">
+    import Chart from 'chart.js/auto';
+    import { initWaterCanvas, renderHeader, getStore, refreshStore, requireAuth } from './shared.js';
+
+    initWaterCanvas();
+    renderHeader('sensors');
+
+    let phChart, turbChart, tempChart;
+
+    function initCharts() {
+      const store = getStore();
+      const phCanvas = document.getElementById('phChartCanvas');
+      const turbCanvas = document.getElementById('turbidityChartCanvas');
+      const tempCanvas = document.getElementById('tempChartCanvas');
+
+      const labels = store.historicalLogs.slice(0, 15).reverse().map(l => l.timestamp);
+      const phData = store.historicalLogs.slice(0, 15).reverse().map(l => l.ph);
+      const turbData = store.historicalLogs.slice(0, 15).reverse().map(l => l.turbidity);
+      const tempData = store.historicalLogs.slice(0, 15).reverse().map(l => l.temp);
+
+      const commonOpts = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8', font: { size: 10 } } },
+          y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8', font: { size: 10 } } }
+        }
+      };
+
+      if (phCanvas) {
+        phChart = new Chart(phCanvas, {
+          type: 'line',
+          data: { labels, datasets: [{ label: 'pH', data: phData, borderColor: '#06b6d4', backgroundColor: 'rgba(6,182,212,0.1)', fill: true, tension: 0.4 }] },
+          options: commonOpts
+        });
+      }
+
+      if (turbCanvas) {
+        turbChart = new Chart(turbCanvas, {
+          type: 'line',
+          data: { labels, datasets: [{ label: 'Turbidity (NTU)', data: turbData, borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.1)', fill: true, tension: 0.4 }] },
+          options: commonOpts
+        });
+      }
+
+      if (tempCanvas) {
+        tempChart = new Chart(tempCanvas, {
+          type: 'line',
+          data: { labels, datasets: [{ label: 'Temp (°C)', data: tempData, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.1)', fill: true, tension: 0.4 }] },
+          options: commonOpts
+        });
+      }
+    }
+
+    function renderPage() {
+      const store = getStore();
+      renderHeader('sensors');
+
+      // Update current value text
+      document.getElementById('chartCurrentPh').textContent = `${store.sensor.ph.toFixed(2)} pH`;
+      document.getElementById('chartCurrentTurb').textContent = `${store.sensor.turbidity.toFixed(2)} NTU`;
+      document.getElementById('chartCurrentTemp').textContent = `${store.sensor.temperature.toFixed(1)} °C`;
+
+      // Redraw the charts from the server's history (oldest -> newest, last 20 readings)
+      const recent = store.historicalLogs.slice(0, 20).reverse();
+      const series = [
+        [phChart, 'ph'],
+        [turbChart, 'turbidity'],
+        [tempChart, 'temp'],
+      ];
+      for (const [chart, field] of series) {
+        if (!chart) continue;
+        chart.data.labels = recent.map((l) => l.timestamp);
+        chart.data.datasets[0].data = recent.map((l) => l[field]);
+        chart.update('none');
+      }
+
+      renderTable();
+    }
+
+    function renderTable(filter = '') {
+      const store = getStore();
+      const tbody = document.getElementById('readingsTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      const logs = store.historicalLogs.filter(log => {
+        if (!filter) return true;
+        const q = filter.toLowerCase();
+        return log.timestamp.toLowerCase().includes(q) || log.alertTriggered.toLowerCase().includes(q) || log.floating.toLowerCase().includes(q);
+      });
+
+      logs.forEach(log => {
+        const tr = document.createElement('tr');
+        let alertBadge = 'badge-ok';
+        if (log.alertTriggered !== 'None (Normal)') {
+          alertBadge = log.alertTriggered.includes('CRITICAL') || log.alertTriggered.includes('Warning') ? 'badge-critical' : 'badge-warning';
+        }
+
+        tr.innerHTML = `
+          <td><strong>${log.timestamp}</strong></td>
+          <td>${log.ph.toFixed(2)}</td>
+          <td>${log.turbidity.toFixed(2)} NTU</td>
+          <td>${log.temp.toFixed(1)} °C</td>
+          <td>${log.floating}</td>
+          <td>${log.network}</td>
+          <td><span class="badge-tag ${alertBadge}">${log.alertTriggered}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // CSV Exporter
+    document.getElementById('exportCsvBtn')?.addEventListener('click', () => {
+      const store = getStore();
+      let csv = 'Timestamp,pH Value,Turbidity (NTU),Temperature (C),Floating Status,Network Status,Alert Triggered\n';
+      store.historicalLogs.forEach(l => {
+        csv += `"${l.timestamp}",${l.ph},${l.turbidity},${l.temp},"${l.floating}","${l.network}","${l.alertTriggered}"\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Group9_Water_Quality_Logs.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('tableSearchInput')?.addEventListener('input', (e) => {
+      renderTable(e.target.value);
+    });
+
+    async function poll() {
+      try {
+        await refreshStore();
+        renderPage();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // Load data first so the charts start with real history
+    if (requireAuth()) {
+      poll().then(() => {
+        initCharts();
+        renderPage();
+        setInterval(poll, 3000);
+      });
+    }
+  </script>
+</body>
+</html>

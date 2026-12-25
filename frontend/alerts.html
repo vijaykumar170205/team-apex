@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alerts & Warnings | Group-9 Water Quality Surveillance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="dark-theme">
+  <!-- Background Dynamic Water Layer -->
+  <div class="water-bg-overlay"></div>
+  <div class="water-canvas-container">
+    <canvas id="waterWaveCanvas"></canvas>
+  </div>
+
+  <div id="app">
+    <!-- Main Header rendered by shared.js -->
+    <header id="mainHeader" class="app-header"></header>
+
+    <!-- SCREEN 4: ALERTS -->
+    <main class="content-area">
+      <section id="screen-alerts" class="screen-section active">
+        <div class="alerts-wrapper">
+
+          <div class="section-title-row">
+            <div>
+              <h2 class="section-title">Warning & System Alarm Center</h2>
+              <p class="section-desc">Monitors critical water parameters, device floating orientation, and SIM connectivity status.</p>
+            </div>
+            <button class="secondary-btn" id="clearAlertsBtn">
+              Clear Resolved Alerts
+            </button>
+          </div>
+
+          <!-- Alert Threshold Categories Summary Grid -->
+          <div class="alert-categories-grid">
+            
+            <!-- Category 1: High/Low pH Warning -->
+            <div class="alert-cat-card glass-card" id="cat-ph-card">
+              <div class="cat-icon ph-bg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              </div>
+              <div class="cat-content">
+                <h4>High/Low pH Warning</h4>
+                <p>Monitors acidity (&lt; 6.5) and alkalinity (&gt; 8.5) limits.</p>
+                <div class="cat-status" id="cat-ph-status">
+                  <span class="status-tag tag-ok">Normal (7.42 pH)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Category 2: High Turbidity Warning -->
+            <div class="alert-cat-card glass-card" id="cat-turbidity-card">
+              <div class="cat-icon turb-bg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M4.93 19.07l14.14-14.14"/></svg>
+              </div>
+              <div class="cat-content">
+                <h4>High Turbidity Warning</h4>
+                <p>Detects suspended particles & sediment exceeding 10 NTU.</p>
+                <div class="cat-status" id="cat-turb-status">
+                  <span class="status-tag tag-ok">Normal (4.18 NTU)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Category 3: High Temperature Warning -->
+            <div class="alert-cat-card glass-card" id="cat-temp-card">
+              <div class="cat-icon temp-bg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+              </div>
+              <div class="cat-content">
+                <h4>High Temperature Warning</h4>
+                <p>Flags thermal anomalies exceeding 30.0 °C threshold.</p>
+                <div class="cat-status" id="cat-temp-status">
+                  <span class="status-tag tag-ok">Normal (24.6 °C)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Category 4: Floating Sensor/Device Warning -->
+            <div class="alert-cat-card glass-card" id="cat-float-card">
+              <div class="cat-icon float-bg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </div>
+              <div class="cat-content">
+                <h4>Floating Sensor / Device Warning</h4>
+                <p>Triggers when buoy tilt exceeds 25° or submersion drifts.</p>
+                <div class="cat-status" id="cat-float-status">
+                  <span class="status-tag tag-ok">Upright & Stable</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Category 5: SIM/Network Connection Warning -->
+            <div class="alert-cat-card glass-card" id="cat-network-card">
+              <div class="cat-icon network-bg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1l22 22"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/></svg>
+              </div>
+              <div class="cat-content">
+                <h4>SIM / Network Connection Warning</h4>
+                <p>Alerts upon telemetry packet timeouts or 4G modem dropouts.</p>
+                <div class="cat-status" id="cat-network-status">
+                  <span class="status-tag tag-ok">4G LTE Online</span>
+                </div>
+              </div>
+            </div>
+
+          </div><!-- /alert-categories-grid -->
+
+          <!-- Live Active & Triggered Alarm Log Table -->
+          <div class="table-card glass-card mt-6">
+            <div class="table-header">
+              <h3>Active Alarm Incident Stream</h3>
+              <span class="badge-count" id="activeAlertCount">0 Alerts Triggered</span>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Alert ID</th>
+                    <th>Timestamp</th>
+                    <th>Warning Category</th>
+                    <th>Trigger Condition / Value</th>
+                    <th>Severity Level</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="alertsLogTableBody">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </main>
+
+    <footer id="mainFooter" class="app-footer">
+      <div>Group-9 Water Quality Surveillance &bull; Automated Floating Sensor Telemetry Network</div>
+      <div>System Version v2.4.0 (2026 Build)</div>
+    </footer>
+  </div>
+
+  <script type="module">
+    import { initWaterCanvas, renderHeader, getStore, refreshStore, setSimulationMode, acknowledgeAlert, requireAuth } from './shared.js';
+
+    initWaterCanvas();
+    renderHeader('alerts');
+
+    function renderAlertsPage() {
+      const store = getStore();
+      renderHeader('alerts');
+
+      // Category Cards Status Tags
+      const phStatus = document.getElementById('cat-ph-status');
+      const turbStatus = document.getElementById('cat-turb-status');
+      const tempStatus = document.getElementById('cat-temp-status');
+      const floatStatus = document.getElementById('cat-float-status');
+      const networkStatus = document.getElementById('cat-network-status');
+
+      if (phStatus) {
+        if (store.sensor.ph < 6.5 || store.sensor.ph > 8.5) {
+          phStatus.innerHTML = `<span class="status-tag tag-warn">WARNING (${store.sensor.ph.toFixed(2)} pH)</span>`;
+        } else {
+          phStatus.innerHTML = `<span class="status-tag tag-ok">Normal (${store.sensor.ph.toFixed(2)} pH)</span>`;
+        }
+      }
+
+      if (turbStatus) {
+        if (store.sensor.turbidity > 10.0) {
+          turbStatus.innerHTML = `<span class="status-tag tag-crit">HIGH TURBIDITY (${store.sensor.turbidity.toFixed(2)} NTU)</span>`;
+        } else {
+          turbStatus.innerHTML = `<span class="status-tag tag-ok">Normal (${store.sensor.turbidity.toFixed(2)} NTU)</span>`;
+        }
+      }
+
+      if (tempStatus) {
+        if (store.sensor.temperature > 30.0) {
+          tempStatus.innerHTML = `<span class="status-tag tag-warn">HIGH TEMP (${store.sensor.temperature.toFixed(1)} °C)</span>`;
+        } else {
+          tempStatus.innerHTML = `<span class="status-tag tag-ok">Normal (${store.sensor.temperature.toFixed(1)} °C)</span>`;
+        }
+      }
+
+      if (floatStatus) {
+        if (store.sensor.floating.isTilted) {
+          floatStatus.innerHTML = `<span class="status-tag tag-crit">TILT / CAPSIZE DETECTED</span>`;
+        } else {
+          floatStatus.innerHTML = `<span class="status-tag tag-ok">Upright & Stable</span>`;
+        }
+      }
+
+      if (networkStatus) {
+        if (!store.connection.online) {
+          networkStatus.innerHTML = `<span class="status-tag tag-crit">SIM SIGNAL OFFLINE</span>`;
+        } else {
+          networkStatus.innerHTML = `<span class="status-tag tag-ok">4G LTE Online</span>`;
+        }
+      }
+
+      // Active Incidents Table
+      const tbody = document.getElementById('alertsLogTableBody');
+      const countBadge = document.getElementById('activeAlertCount');
+      if (!tbody) return;
+
+      tbody.innerHTML = '';
+      const alerts = store.activeAlerts || [];
+      if (countBadge) countBadge.textContent = `${alerts.length} Active Warnings`;
+
+      if (alerts.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 2rem; color: #94a3b8;">
+              <span style="color: #10b981; font-weight: 600;">✓ All Water Parameters & Buoy Systems Operating Normally.</span>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      alerts.forEach(alt => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong style="color: #06b6d4;">${alt.id}</strong></td>
+          <td>${alt.timestamp}</td>
+          <td><strong>${alt.category}</strong></td>
+          <td>${alt.condition}</td>
+          <td><span class="badge-tag ${alt.severity.includes('Critical') ? 'badge-critical' : 'badge-warning'}">${alt.severity}</span></td>
+          <td><span class="badge-tag ${alt.acknowledged ? 'badge-ok' : 'badge-warning'}">${alt.acknowledged ? 'Acknowledged' : 'Active Trigger'}</span></td>
+          <td>${alt.acknowledged
+            ? `<span style="color:#94a3b8;font-size:0.8rem;">by ${alt.acknowledgedBy}</span>`
+            : `<button class="action-ack-btn" data-alert-id="${alt.dbId}">Acknowledge</button>`}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Acknowledge buttons are created dynamically, so listen on the table
+    document.getElementById('alertsLogTableBody')?.addEventListener('click', async (e) => {
+      const button = e.target.closest('[data-alert-id]');
+      if (!button) return;
+      button.disabled = true;
+      try {
+        await acknowledgeAlert(button.dataset.alertId);
+        renderAlertsPage();
+      } catch (err) {
+        alert(err.message);
+        button.disabled = false;
+      }
+    });
+
+    document.getElementById('clearAlertsBtn')?.addEventListener('click', async () => {
+      try {
+        const result = await setSimulationMode('normal');
+        renderAlertsPage();
+        alert(result.note || 'Simulation reset to normal telemetry. Active alerts will clear.');
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    async function poll() {
+      try {
+        await refreshStore();
+        renderAlertsPage();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    if (requireAuth()) {
+      poll();
+      setInterval(poll, 3000);
+    }
+  </script>
+</body>
+</html>

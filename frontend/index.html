@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login </title>
+  <meta name="description" content="Development of a floating sensor based system for automatic reading and transmission of water quality surveillance.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="dark-theme">
+  <!-- Background Dynamic Water Layer -->
+  <div class="water-bg-overlay"></div>
+  <div class="water-canvas-container">
+    <canvas id="waterWaveCanvas"></canvas>
+  </div>
+
+  <div id="app">
+    <!-- SCREEN 1: LOGIN -->
+    <main class="content-area">
+      <section id="screen-login" class="screen-section active">
+        <div class="login-container">
+          <div class="login-hero-card">
+            <div class="login-badge">Smart Enginnering Project</div>
+            <h2 class="login-heading"> Group -9 </h2> 
+            <p class="login-subtext">Development of a floating sensor based system for automatic reading and transmission of water quality surveillance.</p>
+            
+            <form id="loginForm" class="login-form">
+              <div class="input-group">
+                <label for="usernameInput">Username / Email</label>
+                <div class="input-wrapper">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  <input type="text" id="usernameInput" placeholder="admin@watergov.org" required value="surveillance.officer@group9.org">
+                </div>
+              </div>
+
+              <div class="input-group">
+                <label for="passwordInput">Password</label>
+                <div class="input-wrapper">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <input type="password" id="passwordInput" placeholder="••••••••" required value="aquaPass2026">
+                </div>
+              </div>
+
+              <div class="form-row flex-between">
+                <label class="checkbox-label">
+                  <input type="checkbox" checked> Remember session
+                </label>
+                <a href="#forgot" class="forgot-link" onclick="alert('Demo reset key sent to system administrator.')">Forgot code?</a>
+              </div>
+
+              <div id="loginError" class="login-error" role="alert" hidden></div>
+
+              <button type="submit" id="loginBtn" class="primary-btn full-width">
+                <span>Sign In to Station</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </button>
+
+              <button type="button" id="quickDemoBtn" class="secondary-btn full-width mt-3">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Quick Demo Access
+              </button>
+            </form>
+
+            <div class="login-footer">
+              <span>Telemetry Node #G9-FLOATING-01</span> &bull; <span>SIM Module: NB-IoT 4G</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { initWaterCanvas, login } from './shared.js';
+    initWaterCanvas();
+
+    const form = document.getElementById('loginForm');
+    const errorBox = document.getElementById('loginError');
+    const submitBtn = document.getElementById('loginBtn');
+    const quickBtn = document.getElementById('quickDemoBtn');
+
+    // Sends the username/password to the server (POST /api/auth/login).
+    // On success the server returns a token and we continue to the dashboard.
+    async function signIn(username, password, remember) {
+      errorBox.hidden = true;
+      submitBtn.disabled = quickBtn.disabled = true;
+      try {
+        await login(username, password, remember);
+        window.location.href = './dashboard.html';
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.hidden = false;
+        submitBtn.disabled = quickBtn.disabled = false;
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      signIn(
+        document.getElementById('usernameInput').value,
+        document.getElementById('passwordInput').value,
+        form.querySelector('input[type="checkbox"]').checked,
+      );
+    });
+
+    // Signs in with the demo account that the server creates on first start.
+    quickBtn.addEventListener('click', () => signIn('surveillance.officer@group9.org', 'aquaPass2026', true));
+  </script>
+</body>
+</html>

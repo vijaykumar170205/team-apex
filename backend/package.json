@@ -1,0 +1,15 @@
+{
+  "name": "water-quality-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "REST API + SQLite storage for the Group-9 floating water quality monitor",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "dev": "node --watch --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "device": "node --disable-warning=ExperimentalWarning scripts/device-simulator.js",
+    "create-user": "node --disable-warning=ExperimentalWarning scripts/create-user.js"
+  }
+}

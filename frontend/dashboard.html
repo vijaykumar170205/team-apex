@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | Group-9 Water Quality Surveillance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="dark-theme">
+  <!-- Background Dynamic Water Layer -->
+  <div class="water-bg-overlay"></div>
+  <div class="water-canvas-container">
+    <canvas id="waterWaveCanvas"></canvas>
+  </div>
+
+  <div id="app">
+    <!-- Main Header rendered by shared.js -->
+    <header id="mainHeader" class="app-header"></header>
+
+    <!-- SCREEN 2: DASHBOARD -->
+    <main class="content-area">
+      <section id="screen-dashboard" class="screen-section active">
+        <div class="dashboard-wrapper">
+          
+          <!-- Project Title Banner -->
+          <div class="project-banner glass-card">
+            <div class="banner-content">
+              <span class="project-group-chip">Group-9 Project Target</span>
+              <h2 id="dashboardProjectName" class="project-title-text">
+                Development of a floating sensor based system for automatic reading and transmission of water quality surveillance
+              </h2>
+              <div class="project-meta-row">
+                <div class="meta-item">
+                  <span class="meta-label">Deploy Zone:</span>
+                  <span class="meta-val">Lake Basin Alpha (Station G9-01)</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">Coordinates:</span>
+                  <span class="meta-val">12.9716° N, 77.5946° E</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">Data Transmission:</span>
+                  <span class="meta-val">Automatic MQTT / HTTP 4G SIM</span>
+                </div>
+              </div>
+            </div>
+            <div class="banner-right">
+              <div class="time-widget">
+                <span class="time-label">Last Updated Time</span>
+                <div id="dashLastUpdatedTime" class="time-value">Loading...</div>
+                <div class="sync-status">
+                  <span class="sync-dot green"></span>
+                  <span id="syncStatusText">Auto-sync active (Every 3s)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Status Cards Grid -->
+          <div class="metrics-grid">
+            
+            <!-- 1. Connection Status Card -->
+            <div class="metric-card glass-card">
+              <div class="card-header">
+                <span class="card-title">Connection Status</span>
+                <div class="card-icon conn-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                </div>
+              </div>
+              <div class="card-main">
+                <div class="metric-value-wrap">
+                  <span id="dashConnStatusVal" class="metric-value text-emerald">Connected</span>
+                  <span class="metric-sub">SIM 4G LTE</span>
+                </div>
+                <div class="conn-details-list">
+                  <div class="detail-row">
+                    <span>Signal Strength (RSSI):</span>
+                    <strong id="rssiVal">-68 dBm (Strong)</strong>
+                  </div>
+                  <div class="detail-row">
+                    <span>Network Carrier:</span>
+                    <span>WaterNet Cellular IoT</span>
+                  </div>
+                  <div class="detail-row">
+                    <span>Packet Loss:</span>
+                    <span>0.00%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. pH Value Card -->
+            <div class="metric-card glass-card">
+              <div class="card-header">
+                <span class="card-title">pH Value</span>
+                <div class="card-icon ph-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                </div>
+              </div>
+              <div class="card-main">
+                <div class="metric-value-wrap">
+                  <span id="dashPhValue" class="metric-value">7.0</span>
+                  <span class="metric-unit">pH</span>
+                </div>
+                <div class="ph-scale-bar-wrap">
+                  <div class="ph-scale-bar">
+                    <div id="phPointer" class="ph-pointer" style="left: 53%;"></div>
+                  </div>
+                  <div class="scale-labels">
+                    <span>0 (Acidic)</span>
+                    <span>7 (Neutral)</span>
+                    <span>14 (Alkaline)</span>
+                  </div>
+                </div>
+                <div class="status-pill-sub" id="phStatusBadge">Optimal Range (6.5 - 8.5)</div>
+              </div>
+            </div>
+
+            <!-- 3. Turbidity Value Card -->
+            <div class="metric-card glass-card">
+              <div class="card-header">
+                <span class="card-title">Turbidity Value</span>
+                <div class="card-icon turbidity-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M4.93 19.07l14.14-14.14"/></svg>
+                </div>
+              </div>
+              <div class="card-main">
+                <div class="metric-value-wrap">
+                  <span id="dashTurbidityValue" class="metric-value">4.18</span>
+                  <span class="metric-unit">NTU</span>
+                </div>
+                <div class="metric-sub-bar">
+                  <div class="sub-progress-track">
+                    <div id="turbidityProgress" class="sub-progress-fill" style="width: 25%;"></div>
+                  </div>
+                </div>
+                <div class="status-pill-sub" id="turbidityStatusBadge">Clear / Normal (&lt; 5 NTU)</div>
+              </div>
+            </div>
+
+            <!-- 4. Temperature Card -->
+            <div class="metric-card glass-card">
+              <div class="card-header">
+                <span class="card-title">Temperature</span>
+                <div class="card-icon temp-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+                </div>
+              </div>
+              <div class="card-main">
+                <div class="metric-value-wrap">
+                  <span id="dashTempValue" class="metric-value">24.6</span>
+                  <span class="metric-unit">°C</span>
+                </div>
+                <div class="temp-comparison">
+                  <div class="temp-sub-item">
+                    <span>Fahrenheit:</span>
+                    <strong id="tempFahrenheit">76.3 °F</strong>
+                  </div>
+                  <div class="temp-sub-item">
+                    <span>Thermal Stability:</span>
+                    <strong class="text-emerald">Stable</strong>
+                  </div>
+                </div>
+                <div class="status-pill-sub" id="tempStatusBadge">Normal Water Temp (15 - 28°C)</div>
+              </div>
+            </div>
+
+            <!-- 5. Floating Status Card -->
+            <div class="metric-card glass-card floating-card">
+              <div class="card-header">
+                <span class="card-title">Floating Status</span>
+                <div class="card-icon float-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h20M2 18h20M2 6h20"/></svg>
+                </div>
+              </div>
+              <div class="card-main">
+                <div class="floating-visual-row">
+                  <div class="buoy-animation-container">
+                    <div id="buoyWidget" class="buoy-graphic upright">
+                      <div class="buoy-top-antenna"></div>
+                      <div class="buoy-light-ring"></div>
+                      <div class="buoy-body">G9</div>
+                      <div class="buoy-anchor-line"></div>
+                    </div>
+                    <div class="animated-waves">
+                      <div class="wave w1"></div>
+                      <div class="wave w2"></div>
+                    </div>
+                  </div>
+                  <div class="float-details-col">
+                    <span id="dashFloatingStatusVal" class="metric-value text-cyan">Upright & Floating</span>
+                    <div class="orientation-grid">
+                      <div>Pitch: <strong id="pitchVal">1.2°</strong></div>
+                      <div>Roll: <strong id="rollVal">0.8°</strong></div>
+                      <div>Submersion: <strong id="depthVal">0.45 m</strong></div>
+                      <div>Anchor Line: <strong class="text-emerald">Secure</strong></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div><!-- /metrics-grid -->
+
+          <!-- Simulation / Anomaly Injection Control Bar -->
+          <div class="sim-controls-card glass-card">
+            <div class="sim-header">
+              <div class="sim-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                <strong>Interactive Hardware Telemetry Simulation Controls</strong>
+              </div>
+              <span class="sim-sub">Trigger live sensor fluctuations & warning scenarios to test real-time alerts across pages.</span>
+            </div>
+            <div class="sim-actions-row">
+              <button class="sim-btn" id="simNormalBtn"><span class="dot green"></span> Normal Stream</button>
+              <button class="sim-btn" id="simAcidicPhBtn"><span class="dot red"></span> Low pH Spike (5.8)</button>
+              <button class="sim-btn" id="simTurbidityBtn"><span class="dot amber"></span> High Turbidity (14.5 NTU)</button>
+              <button class="sim-btn" id="simHighTempBtn"><span class="dot red"></span> High Temp Spike (33.2°C)</button>
+              <button class="sim-btn" id="simTiltBtn"><span class="dot purple"></span> Buoy Tilt / Capsize (38°)</button>
+              <button class="sim-btn" id="simSignalLossBtn"><span class="dot gray"></span> SIM Network Drop</button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </main>
+
+    <footer id="mainFooter" class="app-footer">
+      <div>Group-9 Water Quality Surveillance &bull; Automated Floating Sensor Telemetry Network</div>
+      <div>System Version v2.4.0 (2026 Build)</div>
+    </footer>
+  </div>
+
+  <script type="module">
+    import { initWaterCanvas, renderHeader, getStore, refreshStore, setSimulationMode, requireAuth } from './shared.js';
+
+    initWaterCanvas();
+    renderHeader('dashboard');
+
+    function updateDashboardPageUI() {
+      const store = getStore();
+
+      // Header alert count refresh
+      renderHeader('dashboard');
+
+      // Connection Status
+      const dashConnVal = document.getElementById('dashConnStatusVal');
+      if (dashConnVal) {
+        if (store.connection.online) {
+          dashConnVal.textContent = 'Connected';
+          dashConnVal.className = 'metric-value text-emerald';
+        } else {
+          dashConnVal.textContent = 'Disconnected';
+          dashConnVal.className = 'metric-value text-red';
+        }
+      }
+
+      // pH
+      const phValEl = document.getElementById('dashPhValue');
+      const phPointer = document.getElementById('phPointer');
+      const phBadge = document.getElementById('phStatusBadge');
+      if (phValEl) phValEl.textContent = store.sensor.ph.toFixed(2);
+      if (phPointer) {
+        const pct = Math.max(0, Math.min(100, (store.sensor.ph / 14) * 100));
+        phPointer.style.left = `${pct}%`;
+      }
+      if (phBadge) {
+        if (store.sensor.ph < 6.5) {
+          phBadge.textContent = 'WARNING: Low pH (Acidic Spill)';
+          phBadge.className = 'status-pill-sub text-red';
+        } else if (store.sensor.ph > 8.5) {
+          phBadge.textContent = 'WARNING: High pH (Alkaline Spike)';
+          phBadge.className = 'status-pill-sub text-red';
+        } else {
+          phBadge.textContent = 'Optimal Range (6.5 - 8.5)';
+          phBadge.className = 'status-pill-sub text-emerald';
+        }
+      }
+
+      // Turbidity
+      const turbValEl = document.getElementById('dashTurbidityValue');
+      const turbProgress = document.getElementById('turbidityProgress');
+      const turbBadge = document.getElementById('turbidityStatusBadge');
+      if (turbValEl) turbValEl.textContent = store.sensor.turbidity.toFixed(2);
+      if (turbProgress) {
+        const turbPct = Math.max(0, Math.min(100, (store.sensor.turbidity / 20) * 100));
+        turbProgress.style.width = `${turbPct}%`;
+      }
+      if (turbBadge) {
+        if (store.sensor.turbidity > 10.0) {
+          turbBadge.textContent = 'CRITICAL: High Turbidity (> 10 NTU)';
+          turbBadge.className = 'status-pill-sub text-red';
+        } else {
+          turbBadge.textContent = 'Clear / Normal (< 5 NTU)';
+          turbBadge.className = 'status-pill-sub text-emerald';
+        }
+      }
+
+      // Temperature
+      const tempValEl = document.getElementById('dashTempValue');
+      const tempFahrEl = document.getElementById('tempFahrenheit');
+      const tempBadge = document.getElementById('tempStatusBadge');
+      if (tempValEl) tempValEl.textContent = store.sensor.temperature.toFixed(1);
+      if (tempFahrEl) tempFahrEl.textContent = `${(store.sensor.temperature * 9/5 + 32).toFixed(1)} °F`;
+      if (tempBadge) {
+        if (store.sensor.temperature > 30.0) {
+          tempBadge.textContent = 'WARNING: High Thermal Spike (> 30°C)';
+          tempBadge.className = 'status-pill-sub text-red';
+        } else {
+          tempBadge.textContent = 'Normal Water Temp (15 - 28°C)';
+          tempBadge.className = 'status-pill-sub text-emerald';
+        }
+      }
+
+      // Floating Status
+      const buoyWidget = document.getElementById('buoyWidget');
+      const floatValEl = document.getElementById('dashFloatingStatusVal');
+      const pitchVal = document.getElementById('pitchVal');
+      const rollVal = document.getElementById('rollVal');
+
+      if (pitchVal) pitchVal.textContent = `${store.sensor.floating.pitch}°`;
+      if (rollVal) rollVal.textContent = `${store.sensor.floating.roll}°`;
+
+      if (store.sensor.floating.isTilted) {
+        if (buoyWidget) buoyWidget.className = 'buoy-graphic tilted';
+        if (floatValEl) {
+          floatValEl.textContent = 'WARNING: Buoy Capsize / Tilt';
+          floatValEl.className = 'metric-value text-red';
+        }
+      } else {
+        if (buoyWidget) buoyWidget.className = 'buoy-graphic upright';
+        if (floatValEl) {
+          floatValEl.textContent = 'Upright & Floating';
+          floatValEl.className = 'metric-value text-cyan';
+        }
+      }
+
+      // Last updated time
+      const timeEl = document.getElementById('dashLastUpdatedTime');
+      if (timeEl) timeEl.textContent = store.sensor.lastUpdated || new Date().toLocaleTimeString();
+    }
+
+    // Demo buttons: ask the server to generate that kind of data (POST /api/simulation)
+    async function setSimMode(mode) {
+      try {
+        const result = await setSimulationMode(mode);
+        if (result.note) alert(result.note);
+        updateDashboardPageUI();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    document.getElementById('simNormalBtn')?.addEventListener('click', () => setSimMode('normal'));
+    document.getElementById('simAcidicPhBtn')?.addEventListener('click', () => setSimMode('acidic_ph'));
+    document.getElementById('simTurbidityBtn')?.addEventListener('click', () => setSimMode('high_turbidity'));
+    document.getElementById('simHighTempBtn')?.addEventListener('click', () => setSimMode('high_temp'));
+    document.getElementById('simTiltBtn')?.addEventListener('click', () => setSimMode('tilt'));
+    document.getElementById('simSignalLossBtn')?.addEventListener('click', () => setSimMode('network_drop'));
+
+    // Ask the server for fresh data now, then every 3 seconds
+    function showSyncStatus(ok, message) {
+      const dot = document.querySelector('.sync-dot');
+      const text = document.getElementById('syncStatusText');
+      if (dot) dot.className = `sync-dot ${ok ? 'green' : 'red'}`;
+      if (text) text.textContent = message;
+    }
+
+    async function poll() {
+      try {
+        await refreshStore();
+        updateDashboardPageUI();
+        showSyncStatus(true, 'Auto-sync active (Every 3s)');
+      } catch (err) {
+        showSyncStatus(false, err.message);
+      }
+    }
+
+    if (requireAuth()) {
+      poll();
+      setInterval(poll, 3000);
+    }
+  </script>
+</body>
+</html>
